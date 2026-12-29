@@ -31,7 +31,7 @@ func (m *GoCI) Base() *dagger.Container {
 
 // Smoke executes the pinned Go toolchain in the transformed base container.
 func (m *GoCI) Smoke() *dagger.Container {
-	return m.Base().WithExec([]string{"go", "version"})
+	return m.Base().WithExec([]string{"go", "version"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true})
 }
 
 // Test downloads declared modules and runs go test for the selected module directory.
@@ -45,8 +45,8 @@ func (m *GoCI) Test(
 		return nil, err
 	}
 	return m.Base().WithWorkdir(workdir).
-		WithExec([]string{"go", "mod", "download"}).
-		WithExec(contract.TestArgs(packages, race)), nil
+		WithExec([]string{"go", "mod", "download"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}).
+		WithExec(contract.TestArgs(packages, race), dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}), nil
 }
 
 // Vet downloads declared modules and runs go vet for the selected packages.
@@ -60,8 +60,8 @@ func (m *GoCI) Vet(
 	}
 	args := append([]string{"go", "vet"}, contract.Packages(packages)...)
 	return m.Base().WithWorkdir(workdir).
-		WithExec([]string{"go", "mod", "download"}).
-		WithExec(args), nil
+		WithExec([]string{"go", "mod", "download"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}).
+		WithExec(args, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}), nil
 }
 
 // Generate runs go generate and returns the resulting source snapshot for drift comparison.
@@ -74,7 +74,7 @@ func (m *GoCI) Generate(
 		return nil, err
 	}
 	args := append([]string{"go", "generate"}, contract.Packages(packages)...)
-	return m.Base().WithWorkdir(workdir).WithExec(args).Directory("/src"), nil
+	return m.Base().WithWorkdir(workdir).WithExec(args, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}).Directory("/src"), nil
 }
 
 // Build compiles one package with reproducible paths and returns the binary.
@@ -91,8 +91,8 @@ func (m *GoCI) Build(module, pkg, output string) (*dagger.File, error) {
 		pkg = "."
 	}
 	return m.Base().WithWorkdir(workdir).
-		WithExec([]string{"go", "mod", "download"}).
+		WithExec([]string{"go", "mod", "download"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}).
 		WithDirectory("/out", dag.Directory()).
-		WithExec([]string{"go", "build", "-trimpath", "-o", "/out/" + output, pkg}).
+		WithExec([]string{"go", "build", "-trimpath", "-o", "/out/" + output, pkg}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}).
 		File("/out/" + output), nil
 }

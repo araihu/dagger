@@ -39,7 +39,7 @@ func TestWorkflowExecutesTransformedBaseContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(source), `func (m *GoCI) Smoke() *dagger.Container`) ||
-		!strings.Contains(string(source), `WithExec([]string{"go", "version"})`) {
+		!strings.Contains(string(source), `m.Base().WithExec([]string{"go", "version"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true})`) {
 		t.Fatal("Go smoke must execute the pinned toolchain in Base")
 	}
 }

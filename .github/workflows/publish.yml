@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  _EXPERIMENTAL_DAGGER_RUNNER_HOST: docker-image://registry.dagger.io/engine:v0.21.11@sha256:6b557cc8b5fdfee0e2e8c82d451ac922097a1255482143e1b96c0be3ff2a303c
+  DAGGER_ENGINE: image+docker://registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9
 
 jobs:
   smoke:
@@ -38,7 +38,7 @@ jobs:
       - name: Verify runner, CLI and operating system
         run: |
           set -euo pipefail
-          docker run --rm --entrypoint dagger araihu-runner:smoke version | grep --fixed-strings 'dagger v0.21.11'
+          docker run --rm --entrypoint dagger araihu-runner:smoke version --quiet | grep -Ex 'v1[.]0[.]0[+][0-9a-f]+'
           test "$(docker run --rm --entrypoint /actions-runner/bin/Runner.Listener araihu-runner:smoke --version)" = '2.338.2'
           docker run --rm --entrypoint bash araihu-runner:smoke -ec 'source /etc/os-release; test "$ID" = ubuntu; test "$VERSION_ID" = 24.04'
 
@@ -76,8 +76,8 @@ jobs:
           pull: true
           push: true
           tags: |
-            ghcr.io/araihu/dagger:0.21.11
-            ghcr.io/araihu/dagger:0.21.11-runner-2.338.2
+            ghcr.io/araihu/dagger:1.0.0
+            ghcr.io/araihu/dagger:1.0.0-runner-2.338.2
             ghcr.io/araihu/dagger:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/araihu/dagger
@@ -94,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           docker pull "$IMAGE@$DIGEST"
-          docker run --rm --entrypoint dagger "$IMAGE@$DIGEST" version \
-            | grep --fixed-strings 'dagger v0.21.11'
+          docker run --rm --entrypoint dagger "$IMAGE@$DIGEST" version --quiet \
+            | grep -Ex 'v1[.]0[.]0[+][0-9a-f]+'
           test "$(docker run --rm --entrypoint /actions-runner/bin/Runner.Listener "$IMAGE@$DIGEST" --version)" = '2.338.2'
           printf 'Published `%s@%s`\n' "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"

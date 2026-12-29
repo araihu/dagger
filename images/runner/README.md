@@ -9,8 +9,8 @@ containers, not this runner image.
 Published tags:
 
 ```text
-ghcr.io/araihu/dagger:0.21.11
-ghcr.io/araihu/dagger:0.21.11-runner-2.338.2
+ghcr.io/araihu/dagger:1.0.0
+ghcr.io/araihu/dagger:1.0.0-runner-2.338.2
 ```
 
 Production consumers must use the immutable manifest digest emitted by the
