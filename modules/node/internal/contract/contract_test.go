@@ -25,7 +25,7 @@ func TestSmokeExecutesPinnedToolchain(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(source), `func (m *NodeCI) Smoke() *dagger.Container`) ||
-		!strings.Contains(string(source), `WithExec([]string{"node", "--version"})`) {
+		!strings.Contains(string(source), `m.Base().WithExec([]string{"node", "--version"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true})`) {
 		t.Fatal("Node smoke must execute the pinned toolchain in Base")
 	}
 }

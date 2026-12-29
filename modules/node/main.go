@@ -30,7 +30,7 @@ func (m *NodeCI) Base() *dagger.Container {
 
 // Smoke executes the pinned Node toolchain in the transformed base container.
 func (m *NodeCI) Smoke() *dagger.Container {
-	return m.Base().WithExec([]string{"node", "--version"})
+	return m.Base().WithExec([]string{"node", "--version"}, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true})
 }
 
 // Install runs npm ci. Set ignoreScripts when dependency lifecycle scripts are not required.
@@ -42,7 +42,7 @@ func (m *NodeCI) Install(
 	if err != nil {
 		return nil, err
 	}
-	return m.Base().WithWorkdir(workdir).WithExec(contract.InstallArgs(ignoreScripts)), nil
+	return m.Base().WithWorkdir(workdir).WithExec(contract.InstallArgs(ignoreScripts), dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}), nil
 }
 
 // Run installs dependencies and executes one package.json script without a shell.
@@ -59,5 +59,5 @@ func (m *NodeCI) Run(
 	if err != nil {
 		return nil, err
 	}
-	return container.WithExec(command), nil
+	return container.WithExec(command, dagger.ContainerWithExecOpts{DisableDaggerInDagger: true}), nil
 }

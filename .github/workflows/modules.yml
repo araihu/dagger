@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 env:
-  _EXPERIMENTAL_DAGGER_RUNNER_HOST: docker-image://registry.dagger.io/engine:v0.21.11@sha256:6b557cc8b5fdfee0e2e8c82d451ac922097a1255482143e1b96c0be3ff2a303c
+  DAGGER_ENGINE: image+docker://registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9
 
 jobs:
   module:
@@ -59,10 +59,12 @@ jobs:
           MODULE: ${{ matrix.module }}
         run: |
           set -euo pipefail
-          dagger -m "modules/$MODULE" develop
+          dagger generate -W "modules/$MODULE" --require-load -y
           git diff --exit-code -- "modules/$MODULE"
-          if grep -Eq '^type (Host|Engine|EngineCache|EngineCacheEntry|EngineCacheEntrySet) struct' \
-            "modules/$MODULE/internal/dagger/dagger.gen.go"; then
+          test -z "$(git ls-files --others --exclude-standard -- "modules/$MODULE")"
+          test -s "modules/$MODULE/internal/dagger/core/core.gen.go"
+          if grep -REq --include='*.go' '^type (Host|Engine|EngineCache|EngineCacheEntry|EngineCacheEntrySet) (struct|=)' \
+            "modules/$MODULE/internal/dagger"; then
             echo "Privileged engine-only types leaked into module SDK bindings" >&2
             exit 1
           fi
@@ -94,19 +96,19 @@ jobs:
           set -euo pipefail
           case "$MODULE" in
             go)
-              dagger -m modules/go call smoke stdout | grep -E '^go version go1[.]27[.]3 linux/(amd64|arm64)$'
+              dagger -m modules/go api call smoke stdout | grep -E '^go version go1[.]27[.]3 linux/(amd64|arm64)$'
               ;;
             node)
-              dagger -m modules/node call smoke stdout
+              dagger -m modules/node api call smoke stdout
               ;;
             generated)
-              dagger -m modules/generated call assert-clean \
+              dagger -m modules/generated api call assert-clean \
                 --committed=modules/generated \
                 --regenerated=modules/generated
               ;;
             verified-download)
-              dagger -m modules/verified-download call fetch \
-                --url=https://raw.githubusercontent.com/dagger/dagger/v0.21.11/LICENSE \
+              dagger -m modules/verified-download api call fetch \
+                --url=https://raw.githubusercontent.com/dagger/dagger/v1.0.0/LICENSE \
                 --sha256=4442a42853bd02d190ce5f06f76ba62f1a0ff803e8cc1a524dcaa7085a0b100b \
                 --name=LICENSE \
                 contents >/dev/null

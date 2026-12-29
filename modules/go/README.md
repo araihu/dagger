@@ -1,6 +1,6 @@
 # go-ci
 
-Reusable Go verification primitives for Dagger Engine v0.21.11.
+Reusable Go verification primitives for Dagger Engine v1.0.0.
 
 - Go 1.27.3 image pinned by digest.
 - No persistent `CacheVolume`; consumers cannot accidentally share mutable PR state.
@@ -10,6 +10,6 @@ Reusable Go verification primitives for Dagger Engine v0.21.11.
 Call from a consumer using a full immutable commit:
 
 ```sh
-dagger -m github.com/araihu/dagger/modules/go@<40-character-commit> call test \
+dagger -m github.com/araihu/dagger/modules/go@<40-character-commit> api call test \
   --source=.
 ```

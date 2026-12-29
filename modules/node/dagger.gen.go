@@ -14,7 +14,7 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 	"go.opentelemetry.io/otel/trace"
 
 	"dagger/node-ci/internal/dagger"
@@ -149,37 +149,12 @@ func dispatch(ctx context.Context) (rerr error) {
 		}
 	}()
 
-	parentName, err := fnCall.ParentName(ctx)
+	parentName, fnName, parentJson, inputArgs, err := fnCall.DispatchInputs(ctx)
 	if err != nil {
-		return fmt.Errorf("get parent name: %w", err)
-	}
-	fnName, err := fnCall.Name(ctx)
-	if err != nil {
-		return fmt.Errorf("get fn name: %w", err)
-	}
-	parentJson, err := fnCall.Parent(ctx)
-	if err != nil {
-		return fmt.Errorf("get fn parent: %w", err)
-	}
-	fnArgs, err := fnCall.InputArgs(ctx)
-	if err != nil {
-		return fmt.Errorf("get fn args: %w", err)
+		return fmt.Errorf("get fn call: %w", err)
 	}
 
-	inputArgs := map[string][]byte{}
-	for _, fnArg := range fnArgs {
-		argName, err := fnArg.Name(ctx)
-		if err != nil {
-			return fmt.Errorf("get fn arg name: %w", err)
-		}
-		argValue, err := fnArg.Value(ctx)
-		if err != nil {
-			return fmt.Errorf("get fn arg value: %w", err)
-		}
-		inputArgs[argName] = []byte(argValue)
-	}
-
-	result, err := invoke(ctx, []byte(parentJson), parentName, fnName, inputArgs)
+	result, err := invoke(ctx, parentJson, parentName, fnName, inputArgs)
 	if err != nil {
 		return err
 	}
@@ -285,6 +260,42 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
+	case "":
+		return dag.Module().
+			WithObject(
+				dag.TypeDef().WithObject("NodeCI", dagger.TypeDefWithObjectOpts{Description: "NodeCI provides npm install and script primitives without publication side effects.", SourceMap: dag.SourceMap("main.go", 11, 6)}).
+					WithFunction(
+						dag.Function("Base",
+							dag.TypeDef().WithObject("Container")).
+							WithDescription("Base returns the pinned Node toolchain without persistent cross-call caches.").
+							WithSourceMap(dag.SourceMap("main.go", 24, 1))).
+					WithFunction(
+						dag.Function("Install",
+							dag.TypeDef().WithObject("Container")).
+							WithDescription("Install runs npm ci. Set ignoreScripts when dependency lifecycle scripts are not required.").
+							WithSourceMap(dag.SourceMap("main.go", 37, 1)).
+							WithArg("workspace", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 38, 2)}).
+							WithArg("ignoreScripts", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 39, 2)})).
+					WithFunction(
+						dag.Function("Run",
+							dag.TypeDef().WithObject("Container")).
+							WithDescription("Run installs dependencies and executes one package.json script without a shell.").
+							WithSourceMap(dag.SourceMap("main.go", 49, 1)).
+							WithArg("workspace", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 50, 2)}).
+							WithArg("script", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 50, 13)}).
+							WithArg("args", dag.TypeDef().WithListOf(dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 51, 2)}).
+							WithArg("ignoreScripts", dag.TypeDef().WithKind(dagger.TypeDefKindBooleanKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 52, 2)})).
+					WithFunction(
+						dag.Function("Smoke",
+							dag.TypeDef().WithObject("Container")).
+							WithDescription("Smoke executes the pinned Node toolchain in the transformed base container.").
+							WithSourceMap(dag.SourceMap("main.go", 32, 1))).
+					WithField("Source", dag.TypeDef().WithObject("Directory"), dagger.TypeDefWithFieldOpts{SourceMap: dag.SourceMap("main.go", 12, 2)}).
+					WithConstructor(
+						dag.Function("New",
+							dag.TypeDef().WithObject("NodeCI")).
+							WithSourceMap(dag.SourceMap("main.go", 15, 1)).
+							WithArg("source", dag.TypeDef().WithObject("Directory").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("main.go", 18, 2), DefaultPath: "/"}))), nil
 	default:
 		return nil, fmt.Errorf("unknown object %s", parentName)
 	}

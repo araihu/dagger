@@ -2,8 +2,8 @@
 
 FROM ghcr.io/myoung34/docker-github-actions-runner:2.338.2-ubuntu-noble@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa
 
-ARG DAGGER_VERSION=0.21.11
-ARG DAGGER_SHA256=a2d3ef96e7305abc18663a3606d9c1c592278ba3c8f48e01d6be14eef72276ef
+ARG DAGGER_VERSION=1.0.0
+ARG DAGGER_SHA256=c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d
 
 USER root
 
@@ -14,7 +14,7 @@ RUN curl --fail --silent --show-error --location \
     && tar --extract --gzip --file /tmp/dagger.tar.gz --directory /usr/local/bin dagger \
     && chmod 0755 /usr/local/bin/dagger \
     && rm /tmp/dagger.tar.gz \
-    && dagger version | grep --fixed-strings "dagger v${DAGGER_VERSION}" \
+    && test "$(dagger version --quiet | cut -d+ -f1)" = "v${DAGGER_VERSION}" \
     && test "$(/actions-runner/bin/Runner.Listener --version)" = "2.338.2"
 
 LABEL org.opencontainers.image.title="Araihu Dagger runner" \
